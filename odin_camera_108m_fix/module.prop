@@ -1,6 +1,6 @@
 id=odin_camera_108m_fix
 name=Odin Camera 108MP & Auto Night Fix
-version=v1.9.0
-versionCode=190
+version=v1.9.1
+versionCode=191
 author=Local Build
-description=修复 /vendor/framework/qcos/system-compat.so：1 亿像素模式随机失效、自动夜景 UV 反转偏色、自动夜景逆时针旋转 90° 与 EXIF 缺失、第三方 ACTION_IMAGE_CAPTURE 确认预览翻转 90°、水印与 EXIF 缺少 35mm 等效焦距镜头参数（内嵌至新增 RX 段，不新增外部文件）、人像模式双摄后处理 SIGSEGV 崩溃、1:1 原生画幅启用与移除硬件不支持的 2:3 画幅选项防卡死，以及滤镜模式下调色盘与柔光效果在后处理中丢失、色相反转（黄变蓝）、多重水印撕裂与预览缩略图黑屏的问题。安装时按 SHA-256 校验并动态修补至标准 system/vendor 目录结构，原生兼容 NoMount、Mountify、meta-overlayfs、meta-hybrid_mount、meta-magic_mount-rs 与 Magisk。
+description=修复 /vendor/framework/qcos/system-compat.so：1 亿像素模式随机失效、自动夜景 UV 反转偏色、自动夜景逆时针旋转 90° 与 EXIF 缺失、第三方 ACTION_IMAGE_CAPTURE 确认预览翻转 90°、水印与 EXIF 缺少 35mm 等效焦距镜头参数（内嵌至新增 RX 段，不新增外部文件）、人像模式双摄后处理 SIGSEGV 崩溃、1:1 原生画幅启用与移除硬件不支持的 2:3 画幅选项防卡死、滤镜模式下调色盘与柔光效果在后处理中丢失/色相反转/多重水印撕裂/缩略图黑屏，以及前置摄像头 Full 画幅竖向条纹损坏、点击美颜闪退与前置滤镜后处理丢失的问题。安装时按 SHA-256 校验并动态修补至标准 system/vendor 目录结构，原生兼容 NoMount、Mountify、meta-overlayfs、meta-hybrid_mount、meta-magic_mount-rs 与 Magisk。

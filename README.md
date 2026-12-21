@@ -6,18 +6,18 @@
 
 ```text
 Odin_GuGugaga/
-├── odin_camera_108m_fix/   # 相机修复模块源码与安装脚本 (v1.9.0)
+├── odin_camera_108m_fix/   # 相机修复模块源码与安装脚本 (v1.9.1)
 ├── odin_torch_fix/         # 手电筒双灯修复模块与补丁脚本 (v1.0.0)
 └── zip/                    # 可直接刷入的模块包
-    ├── odin_camera_108m_fix-v1.9.0.zip
+    ├── odin_camera_108m_fix-v1.9.1.zip
     └── odin_torch_fix-v1.0.0.zip
 ```
 
 ## 模块说明
 
-### `odin_camera_108m_fix`（v1.9.0）
+### `odin_camera_108m_fix`（v1.9.1）
 
-- **安装包**：`zip/odin_camera_108m_fix-v1.9.0.zip`（SHA-256：`d0cf78ffb9625031e9e3679c88f977400076d1dab0769bdfb3bd7dbb6da9b01b`）
+- **安装包**：`zip/odin_camera_108m_fix-v1.9.1.zip`（SHA-256：`bee995a45299f99ec64df10990226642a6619a906f960787549618d99e8eb0b2`）
 - **目标文件**：`/vendor/framework/qcos/system-compat.so`
 - **修复内容**：
   1. 1 亿像素模式随机失效
@@ -29,14 +29,15 @@ Odin_GuGugaga/
   7. 1:1 画幅降级为 3:4（hook `l9.h.I4` 启用 `odin` HAL 全镜头原生 1:1 预览与拍摄流）
   8. 2:3（`3x2`）画幅卡死（`odin` HAL 无高分辨率 3:2 流；hook `r2.T.m` 从画幅菜单移除不支持的 2:3 选项）
   9. 滤镜模式下调色盘（`StyleAdjustEffect`）与柔光（`BlackMistEffect`/`WhiteMistEffect`）在后处理中丢失、多重水印与画面撕裂、后处理色相反转（`0x2ef3a4` 错误翻转 `CandySDK` YUV 格式标志导致冷暖调黄变蓝），以及叠加柔光与冷暖调时预览缩略图先黑后正常的问题（hook `w6.b.a`、`l7.t.a`、`s7.a.h` 并修补 `0x2ef3a4`）
+  10. 前置摄像头 Full（20:9）画幅 `1200x540` 竖向条纹损坏与 UV 偏色（hook `m6.n.p` 切换至 `1600x720`，并 hook `Mp.n.t` 与 `Sh.s.a` 交换 NV12/NV21 的 U/V 通道）、前置点击美颜按钮闪退（hook `v2.m0.E` 将类型 `"4"` 改为 `"2"`），以及前置滤镜在后处理后消失（hook `Mp.n.u` 补齐 LUT 位图与 `@CubeLutEffect` 参数）
 - **校验哈希**：
   - `ORIG_SHA256`：`a27e91a49356228e12da0d0dfbc4238dbf9c55f5333a3e0fc082f8f2affaba2c`
-  - `PATCHED_SHA256`：`3862e2351bec7f64b260159a0b3263225bff6c7225ea7316efc195b121b87140`
-- **升级兼容性**：支持从原厂、`v1.0`–`v1.5.0` 全量修补及 `v1.6.0` / `v1.7.0` / `v1.8.0` 增量修补升级为同一份 `v1.9.0`。安装脚本输出标准 `system/vendor` 结构，兼容 NoMount、Mountify、meta-overlayfs、meta-hybrid_mount、meta-magic_mount-rs 与 Magisk。
+  - `PATCHED_SHA256`：`af372f0651bb2fe0c730f1fd5bc676940313f875927150b590784d2433eed203`
+- **升级兼容性**：支持从原厂、`v1.0`–`v1.5.0` 全量修补及 `v1.6.0` / `v1.7.0` / `v1.8.0` / `v1.9.0` 增量修补升级为同一份 `v1.9.1`。安装脚本输出标准 `system/vendor` 结构，兼容 NoMount、Mountify、meta-overlayfs、meta-hybrid_mount、meta-magic_mount-rs 与 Magisk。
 
 ### `odin_torch_fix`（v1.0.0）
 
-- **安装包**：`zip/odin_torch_fix-v1.0.0.zip`（SHA-256：`ce4560ac81ebc964825ba643b9e02a7e5a01b74e490f5721bc69510b6a2a859d`）
+- **安装包**：`zip/odin_torch_fix-v1.0.0.zip`（SHA-256：`84408c790439e9e0d68ff3248c1e1265767272ac94651a0a3b5d75407178009d`）
 - **目标文件**：`/vendor/bin/hw/vendor.odin.kc`
 - **修复内容**：
   - 修复移植版单灯 500 mA 驱动导致的 1~2 秒过热骤暗问题

@@ -14,7 +14,13 @@ V190_PREV_SHA256="eebd71d5f10906f7c094b0b942f1f0cf8ae218365b922b1c3b25a4968e13ca
 V190_PREV2_SHA256="d2b5fb60f4b3cfc744b34f9f2a684c78b45448959432ef10b4742cc944b2f364"
 V190_PREV3_SHA256="4a50bd4286f4d94719f4e166120024586e1f4addcc28998702d45c0ddd99fc40"
 V190_PREV4_SHA256="99549b6ac277381a1c835526e232463317e7a868dcbaa6dc6efda3901d93b99c"
-PATCHED_SHA256="3862e2351bec7f64b260159a0b3263225bff6c7225ea7316efc195b121b87140"
+V190_SHA256="3862e2351bec7f64b260159a0b3263225bff6c7225ea7316efc195b121b87140"
+V191_PREV_SHA256="dcb6e983b3997ab0b9a44d9624a83dd80ceeee20b470fa340972ec55756b858d"
+V191_PREV2_SHA256="769f669dbf93a587e70e9b83c320f15ee3a5ccb6cab2f35d845a832d7d064c53"
+V191_PREV3_SHA256="cdd705db94d41584c1166b0d575a739756778d8278e8381060b453d44d4a3568"
+V191_PREV4_SHA256="07aa4a709059b9aeee64e79d4aaf483270337ec23fe476514955b4df508d43ad"
+V191_PREV5_SHA256="6357764748664ac3b394389ea38125cfd46389c36365e84f3aea1ebf1dfb80d9"
+PATCHED_SHA256="af372f0651bb2fe0c730f1fd5bc676940313f875927150b590784d2433eed203"
 
 PATCH_108M_OFFSET=3432208
 PATCH_NIGHT_OFFSET=2879924
@@ -77,7 +83,7 @@ get_selinux_ctx() {
 }
 
 ui_print "************************************************"
-ui_print "  Odin Camera 108MP & Auto Night Fix (v1.9.0)   "
+ui_print "  Odin Camera 108MP & Auto Night Fix (v1.9.1)   "
 ui_print "  适用机型: Xiaomi MIX 4 (odin)                 "
 ui_print "************************************************"
 
@@ -125,7 +131,7 @@ case "$CUR_SHA256" in
         printf '\037\040\003\325' | $DD of="$TMP_FILE" bs=1 seek="$PATCH_PORTRAIT_NOP_OFFSET" conv=notrunc 2>/dev/null || { rm -f "$TMP_FILE"; abort "! 写入人像崩溃补丁 (nop) 失败。"; }
         printf '\363\003\024\052' | $DD of="$TMP_FILE" bs=1 seek="$PATCH_FILTER_UV_OFFSET" conv=notrunc 2>/dev/null || { rm -f "$TMP_FILE"; abort "! 写入滤镜调色盘色偏补丁失败。"; }
         printf '\000\342\001\000\000\000\000\000' | $DD of="$TMP_FILE" bs=1 seek="$PATCH_BSS_MEMSZ_OFFSET" conv=notrunc 2>/dev/null || { rm -f "$TMP_FILE"; abort "! 写入 ELF .bss 扩展补丁失败。"; }
-        printf '\001\000\000\000\005\000\000\000\000\200\130\000\000\000\000\000\000\100\133\000\000\000\000\000\000\100\133\000\000\000\000\000\200\111\000\000\000\000\000\000\200\111\000\000\000\000\000\000\000\100\000\000\000\000\000\000' | $DD of="$TMP_FILE" bs=1 seek="$PATCH_PHDR_LOAD_OFFSET" conv=notrunc 2>/dev/null || { rm -f "$TMP_FILE"; abort "! 写入 ELF LOAD 段补丁失败。"; }
+        printf '\001\000\000\000\005\000\000\000\000\200\130\000\000\000\000\000\000\100\133\000\000\000\000\000\000\100\133\000\000\000\000\000\330\161\000\000\000\000\000\000\330\161\000\000\000\000\000\000\000\100\000\000\000\000\000\000' | $DD of="$TMP_FILE" bs=1 seek="$PATCH_PHDR_LOAD_OFFSET" conv=notrunc 2>/dev/null || { rm -f "$TMP_FILE"; abort "! 写入 ELF LOAD 段补丁失败。"; }
         $DD if=/dev/zero bs=432 count=1 >> "$TMP_FILE" 2>/dev/null || { rm -f "$TMP_FILE"; abort "! 追加页对齐填充失败。"; }
         cat "$MODPATH/common/f35.bin" >> "$TMP_FILE" || { rm -f "$TMP_FILE"; abort "! 追加内嵌等效焦距代码失败。"; }
         ;;
@@ -136,7 +142,7 @@ case "$CUR_SHA256" in
         printf '\264\003\030\370' | $DD of="$TMP_FILE" bs=1 seek="$PATCH_PORTRAIT_STORE_OFFSET" conv=notrunc 2>/dev/null || { rm -f "$TMP_FILE"; abort "! 写入人像崩溃补丁 (store) 失败。"; }
         printf '\037\040\003\325' | $DD of="$TMP_FILE" bs=1 seek="$PATCH_PORTRAIT_NOP_OFFSET" conv=notrunc 2>/dev/null || { rm -f "$TMP_FILE"; abort "! 写入人像崩溃补丁 (nop) 失败。"; }
         printf '\363\003\024\052' | $DD of="$TMP_FILE" bs=1 seek="$PATCH_FILTER_UV_OFFSET" conv=notrunc 2>/dev/null || { rm -f "$TMP_FILE"; abort "! 写入滤镜调色盘色偏补丁失败。"; }
-        printf '\001\000\000\000\005\000\000\000\000\200\130\000\000\000\000\000\000\100\133\000\000\000\000\000\000\100\133\000\000\000\000\000\200\111\000\000\000\000\000\000\200\111\000\000\000\000\000\000\000\100\000\000\000\000\000\000' | $DD of="$TMP_FILE" bs=1 seek="$PATCH_PHDR_LOAD_OFFSET" conv=notrunc 2>/dev/null || { rm -f "$TMP_FILE"; abort "! 写入 ELF LOAD 段补丁失败。"; }
+        printf '\001\000\000\000\005\000\000\000\000\200\130\000\000\000\000\000\000\100\133\000\000\000\000\000\000\100\133\000\000\000\000\000\330\161\000\000\000\000\000\000\330\161\000\000\000\000\000\000\000\100\000\000\000\000\000\000' | $DD of="$TMP_FILE" bs=1 seek="$PATCH_PHDR_LOAD_OFFSET" conv=notrunc 2>/dev/null || { rm -f "$TMP_FILE"; abort "! 写入 ELF LOAD 段补丁失败。"; }
         cat "$MODPATH/common/f35.bin" >> "$TMP_FILE" || { rm -f "$TMP_FILE"; abort "! 追加内嵌代码段失败。"; }
         ;;
     "$V170_SHA256")
@@ -144,19 +150,19 @@ case "$CUR_SHA256" in
         ui_print "- 检测到当前 $TARGET 为 v1.7.0，正在增量更新内嵌画幅修复代码段..."
         $DD if="$TARGET" of="$TMP_FILE" bs=4096 count=1416 2>/dev/null || { rm -f "$TMP_FILE"; abort "! 读取 $TARGET 失败。"; }
         printf '\363\003\024\052' | $DD of="$TMP_FILE" bs=1 seek="$PATCH_FILTER_UV_OFFSET" conv=notrunc 2>/dev/null || { rm -f "$TMP_FILE"; abort "! 写入滤镜调色盘色偏补丁失败。"; }
-        printf '\001\000\000\000\005\000\000\000\000\200\130\000\000\000\000\000\000\100\133\000\000\000\000\000\000\100\133\000\000\000\000\000\200\111\000\000\000\000\000\000\200\111\000\000\000\000\000\000\000\100\000\000\000\000\000\000' | $DD of="$TMP_FILE" bs=1 seek="$PATCH_PHDR_LOAD_OFFSET" conv=notrunc 2>/dev/null || { rm -f "$TMP_FILE"; abort "! 写入 ELF LOAD 段补丁失败。"; }
+        printf '\001\000\000\000\005\000\000\000\000\200\130\000\000\000\000\000\000\100\133\000\000\000\000\000\000\100\133\000\000\000\000\000\330\161\000\000\000\000\000\000\330\161\000\000\000\000\000\000\000\100\000\000\000\000\000\000' | $DD of="$TMP_FILE" bs=1 seek="$PATCH_PHDR_LOAD_OFFSET" conv=notrunc 2>/dev/null || { rm -f "$TMP_FILE"; abort "! 写入 ELF LOAD 段补丁失败。"; }
         cat "$MODPATH/common/f35.bin" >> "$TMP_FILE" || { rm -f "$TMP_FILE"; abort "! 追加内嵌代码段失败。"; }
         ;;
-    "$V180_SHA256"|"$V190_PREV_SHA256"|"$V190_PREV2_SHA256"|"$V190_PREV3_SHA256"|"$V190_PREV4_SHA256")
+    "$V180_SHA256"|"$V190_PREV_SHA256"|"$V190_PREV2_SHA256"|"$V190_PREV3_SHA256"|"$V190_PREV4_SHA256"|"$V190_SHA256"|"$V191_PREV_SHA256"|"$V191_PREV2_SHA256"|"$V191_PREV3_SHA256"|"$V191_PREV4_SHA256"|"$V191_PREV5_SHA256")
         [ -f "$MODPATH/common/f35.bin" ] || abort "! 缺少内嵌代码段 common/f35.bin。"
-        ui_print "- 检测到当前 $TARGET 为旧版 v1.8.0/v1.9.0，正在增量更新内嵌调色盘与滤镜修复代码段..."
+        ui_print "- 检测到当前 $TARGET 为旧版 v1.8.0/v1.9.0，正在增量更新内嵌代码段至 v1.9.1..."
         $DD if="$TARGET" of="$TMP_FILE" bs=4096 count=1416 2>/dev/null || { rm -f "$TMP_FILE"; abort "! 读取 $TARGET 失败。"; }
         printf '\363\003\024\052' | $DD of="$TMP_FILE" bs=1 seek="$PATCH_FILTER_UV_OFFSET" conv=notrunc 2>/dev/null || { rm -f "$TMP_FILE"; abort "! 写入滤镜调色盘色偏补丁失败。"; }
-        printf '\001\000\000\000\005\000\000\000\000\200\130\000\000\000\000\000\000\100\133\000\000\000\000\000\000\100\133\000\000\000\000\000\200\111\000\000\000\000\000\000\200\111\000\000\000\000\000\000\000\100\000\000\000\000\000\000' | $DD of="$TMP_FILE" bs=1 seek="$PATCH_PHDR_LOAD_OFFSET" conv=notrunc 2>/dev/null || { rm -f "$TMP_FILE"; abort "! 写入 ELF LOAD 段补丁失败。"; }
+        printf '\001\000\000\000\005\000\000\000\000\200\130\000\000\000\000\000\000\100\133\000\000\000\000\000\000\100\133\000\000\000\000\000\330\161\000\000\000\000\000\000\330\161\000\000\000\000\000\000\000\100\000\000\000\000\000\000' | $DD of="$TMP_FILE" bs=1 seek="$PATCH_PHDR_LOAD_OFFSET" conv=notrunc 2>/dev/null || { rm -f "$TMP_FILE"; abort "! 写入 ELF LOAD 段补丁失败。"; }
         cat "$MODPATH/common/f35.bin" >> "$TMP_FILE" || { rm -f "$TMP_FILE"; abort "! 追加内嵌代码段失败。"; }
         ;;
     "$PATCHED_SHA256")
-        ui_print "- 检测到当前 $TARGET 已是 v1.9.0 修补状态，正在复制..."
+        ui_print "- 检测到当前 $TARGET 已是 v1.9.1 修补状态，正在复制..."
         cp -f "$TARGET" "$TMP_FILE" || { rm -f "$TMP_FILE"; abort "! 复制 $TARGET 失败。"; }
         ;;
     *)

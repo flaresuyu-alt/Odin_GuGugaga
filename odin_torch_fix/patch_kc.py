@@ -8,7 +8,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parent
 ORIG = ROOT / "orig" / "vendor.odin.kc"
-OUT = ROOT / "module" / "vendor" / "bin" / "hw" / "vendor.odin.kc"
+OUT = ROOT / "module" / "system" / "vendor" / "bin" / "hw" / "vendor.odin.kc"
 
 EXPECTED_SHA256 = "6b3ae3f65cc865b36137f7289d3bf6f569f47db72b5721e10e038d19c38f078a"
 TEXT_DELTA = 0x4000  # file_offset = vaddr - 0x4000 inside .text (0x13200..0x2bf60)

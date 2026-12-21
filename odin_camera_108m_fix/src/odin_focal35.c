@@ -64,6 +64,39 @@ static jmethodID g_mid_al_clear = NULL;
 static atomic_uint g_cleared_cnt = 0;
 static atomic_uint g_split_cnt = 0;
 
+/* v1.9.1 front-camera fixes */
+static jclass g_cls_m6n = NULL;
+static jfieldID g_fid_m6n_i = NULL;
+static jfieldID g_fid_m6n_A = NULL;
+static jclass g_cls_size = NULL;
+static jmethodID g_mid_size_init = NULL;
+static jmethodID g_mid_size_w = NULL;
+static jmethodID g_mid_size_h = NULL;
+
+static jclass g_cls_img = NULL;
+static jmethodID g_mid_img_w = NULL;
+static jmethodID g_mid_img_h = NULL;
+static jmethodID g_mid_img_planes = NULL;
+static jmethodID g_mid_plane_buf = NULL;
+static jmethodID g_mid_plane_pstride = NULL;
+
+static jclass g_cls_vhe = NULL;
+static jmethodID g_mid_vhe_size = NULL;
+static jmethodID g_mid_vhe_b = NULL;
+static jmethodID g_mid_xpa_bb = NULL;
+
+static jclass g_cls_datad = NULL;
+static jfieldID g_fid_datad_r = NULL;
+
+static jmethodID g_mid_shs_f = NULL;
+static jfieldID g_fid_n3ba_e = NULL;
+static jclass g_cls_sif = NULL;
+static jmethodID g_mid_sif_d = NULL;
+static jmethodID g_mid_o3b_a = NULL;
+static jfieldID g_fid_o3b_k = NULL;
+static jclass g_cls_global = NULL;
+static jmethodID g_mid_global_ctx = NULL;
+
 static void clear_exc(JNIEnv *env) {
     if ((*env)->ExceptionCheck(env)) {
         (*env)->ExceptionClear(env);
@@ -757,6 +790,361 @@ static jobject hook_w6b_a(void *ud, JNIEnv *env, jobject backup, jobjectArray ar
     return NULL;
 }
 
+static jobject hook_m6n_p(void *ud, JNIEnv *env, jobject backup, jobjectArray args) {
+    (void)ud;
+    if (!env) {
+        return NULL;
+    }
+    if ((*env)->PushLocalFrame(env, 24) < 0) {
+        clear_exc(env);
+        if (g_zf_k && backup) {
+            return g_zf_k(env, backup, args);
+        }
+        return NULL;
+    }
+
+    jobject orig = NULL;
+    if (g_zf_k && backup) {
+        orig = g_zf_k(env, backup, args);
+        if ((*env)->ExceptionCheck(env)) {
+            return (*env)->PopLocalFrame(env, NULL);
+        }
+    }
+
+    jobject self = find_arg_instance(env, args, g_cls_m6n);
+    if (self && g_fid_m6n_i && g_fid_m6n_A &&
+        g_cls_size && g_mid_size_init && g_mid_size_w && g_mid_size_h) {
+        jobject sz_i = (*env)->GetObjectField(env, self, g_fid_m6n_i);
+        clear_exc(env);
+        jobject sz_a = (*env)->GetObjectField(env, self, g_fid_m6n_A);
+        clear_exc(env);
+
+        int fix_i = 0;
+        int i_is_2400 = 0;
+        if (sz_i && (*env)->IsInstanceOf(env, sz_i, g_cls_size)) {
+            jint w = (*env)->CallIntMethod(env, sz_i, g_mid_size_w);
+            jint h = (*env)->CallIntMethod(env, sz_i, g_mid_size_h);
+            if ((*env)->ExceptionCheck(env)) {
+                (*env)->ExceptionClear(env);
+            } else if (w == 1200 && h == 540) {
+                fix_i = 1;
+            } else if (w == 2400 && h == 1080) {
+                i_is_2400 = 1;
+            }
+        }
+
+        int fix_a = 0;
+        if (sz_a && (*env)->IsInstanceOf(env, sz_a, g_cls_size)) {
+            jint w = (*env)->CallIntMethod(env, sz_a, g_mid_size_w);
+            jint h = (*env)->CallIntMethod(env, sz_a, g_mid_size_h);
+            if ((*env)->ExceptionCheck(env)) {
+                (*env)->ExceptionClear(env);
+            } else if (w == 1200 && h == 540) {
+                fix_a = 1;
+            }
+        }
+
+        if (fix_a && i_is_2400) {
+            fix_i = 1;
+        }
+
+        if (fix_i || fix_a) {
+            jobject fixed = (*env)->NewObject(env, g_cls_size, g_mid_size_init, 1600, 720);
+            clear_exc(env);
+            if (fixed) {
+                if (fix_i) {
+                    (*env)->SetObjectField(env, self, g_fid_m6n_i, fixed);
+                    clear_exc(env);
+                }
+                if (fix_a) {
+                    (*env)->SetObjectField(env, self, g_fid_m6n_A, fixed);
+                    clear_exc(env);
+                }
+            }
+        }
+    }
+
+    return (*env)->PopLocalFrame(env, orig);
+}
+
+static jobject hook_mpn_t(void *ud, JNIEnv *env, jobject backup, jobjectArray args) {
+    (void)ud;
+    if (!env) {
+        return NULL;
+    }
+
+    if ((*env)->PushLocalFrame(env, 24) >= 0) {
+        jobject img = find_arg_instance(env, args, g_cls_img);
+        if (img && g_mid_img_w && g_mid_img_h && g_mid_img_planes &&
+            g_mid_plane_buf && g_mid_plane_pstride) {
+            jint w = (*env)->CallIntMethod(env, img, g_mid_img_w);
+            jint h = (*env)->CallIntMethod(env, img, g_mid_img_h);
+            clear_exc(env);
+            if (w == 1600 && h == 720) {
+                jobjectArray planes = (jobjectArray)(*env)->CallObjectMethod(
+                    env, img, g_mid_img_planes);
+                clear_exc(env);
+                if (planes && (*env)->GetArrayLength(env, planes) >= 3) {
+                    jobject p2 = (*env)->GetObjectArrayElement(env, planes, 2);
+                    clear_exc(env);
+                    if (p2) {
+                        jint ps = (*env)->CallIntMethod(env, p2, g_mid_plane_pstride);
+                        clear_exc(env);
+                        jobject buf = (*env)->CallObjectMethod(env, p2, g_mid_plane_buf);
+                        clear_exc(env);
+                        if (ps == 2 && buf) {
+                            unsigned char *ptr = (unsigned char *)(*env)->GetDirectBufferAddress(env, buf);
+                            jlong cap = (*env)->GetDirectBufferCapacity(env, buf);
+                            if (ptr && cap >= 2) {
+                                for (jlong i = 0; i + 1 < cap; i += 2) {
+                                    unsigned char tmp = ptr[i];
+                                    ptr[i] = ptr[i + 1];
+                                    ptr[i + 1] = tmp;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        (*env)->PopLocalFrame(env, NULL);
+    } else {
+        clear_exc(env);
+    }
+
+    if (g_zf_k && backup) {
+        return g_zf_k(env, backup, args);
+    }
+    return NULL;
+}
+
+static jobject hook_m0_e(void *ud, JNIEnv *env, jobject backup, jobjectArray args) {
+    (void)ud;
+    if (!env) {
+        return NULL;
+    }
+    if ((*env)->PushLocalFrame(env, 16) < 0) {
+        clear_exc(env);
+        if (g_zf_k && backup) {
+            return g_zf_k(env, backup, args);
+        }
+        return NULL;
+    }
+
+    jobject orig = NULL;
+    if (g_zf_k && backup) {
+        orig = g_zf_k(env, backup, args);
+        if ((*env)->ExceptionCheck(env)) {
+            return (*env)->PopLocalFrame(env, NULL);
+        }
+    }
+
+    if (orig && g_cls_datad && g_fid_datad_r && g_cls_string &&
+        (*env)->IsInstanceOf(env, orig, g_cls_datad)) {
+        jobject cur = (*env)->GetObjectField(env, orig, g_fid_datad_r);
+        clear_exc(env);
+        if (cur && (*env)->IsInstanceOf(env, cur, g_cls_string)) {
+            const char *utf = (*env)->GetStringUTFChars(env, (jstring)cur, NULL);
+            int is_four = 0;
+            if (utf) {
+                is_four = str_eq(utf, "4");
+                (*env)->ReleaseStringUTFChars(env, (jstring)cur, utf);
+            }
+            clear_exc(env);
+            if (is_four) {
+                jstring two = (*env)->NewStringUTF(env, "2");
+                clear_exc(env);
+                if (two) {
+                    (*env)->SetObjectField(env, orig, g_fid_datad_r, two);
+                    clear_exc(env);
+                }
+            }
+        }
+    }
+
+    return (*env)->PopLocalFrame(env, orig);
+}
+
+static jobject hook_shs_a(void *ud, JNIEnv *env, jobject backup, jobjectArray args) {
+    (void)ud;
+    if (!env) {
+        return NULL;
+    }
+
+    if ((*env)->PushLocalFrame(env, 16) >= 0) {
+        if (args && g_cls_vhe && g_mid_vhe_size && g_mid_vhe_b && g_mid_xpa_bb) {
+            jobject vhe = find_arg_instance(env, args, g_cls_vhe);
+            if (vhe) {
+                jint sz = (*env)->CallIntMethod(env, vhe, g_mid_vhe_size);
+                clear_exc(env);
+                if (sz == 1728000) {
+                    jobject xpa = (*env)->CallObjectMethod(env, vhe, g_mid_vhe_b);
+                    clear_exc(env);
+                    jobject bb = xpa ? (*env)->CallObjectMethod(env, xpa, g_mid_xpa_bb) : NULL;
+                    clear_exc(env);
+                    if (bb) {
+                        unsigned char *ptr = (unsigned char *)(*env)->GetDirectBufferAddress(env, bb);
+                        jlong cap = (*env)->GetDirectBufferCapacity(env, bb);
+                        if (ptr && cap >= 1728000) {
+                            for (jlong i = 1152000; i + 1 < 1728000; i += 2) {
+                                unsigned char tmp = ptr[i];
+                                ptr[i] = ptr[i + 1];
+                                ptr[i + 1] = tmp;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        (*env)->PopLocalFrame(env, NULL);
+    } else {
+        clear_exc(env);
+    }
+
+    if (g_zf_k && backup) {
+        return g_zf_k(env, backup, args);
+    }
+    return NULL;
+}
+
+static jobject hook_mpn_u(void *ud, JNIEnv *env, jobject backup, jobjectArray args) {
+    (void)ud;
+    if (!env) {
+        return NULL;
+    }
+    if ((*env)->PushLocalFrame(env, 24) < 0) {
+        clear_exc(env);
+        if (g_zf_k && backup) {
+            return g_zf_k(env, backup, args);
+        }
+        return NULL;
+    }
+
+    jobject task = NULL;
+    if (g_zf_k && backup) {
+        task = g_zf_k(env, backup, args);
+        if ((*env)->ExceptionCheck(env)) {
+            return (*env)->PopLocalFrame(env, NULL);
+        }
+    }
+
+    if (task && g_cls_sh_s && (*env)->IsInstanceOf(env, task, g_cls_sh_s) &&
+        g_mid_shs_f && g_fid_shs_d && g_fid_shf_h && g_fid_shf_j &&
+        g_cls_al && g_mid_al_init && g_mid_al_size && g_mid_al_add &&
+        g_cls_sif && g_mid_sif_d && g_mid_o3b_a && g_fid_o3b_k &&
+        g_cls_global && g_mid_global_ctx) {
+        jint fid = (*env)->CallIntMethod(env, task, g_mid_shs_f);
+        if ((*env)->ExceptionCheck(env)) {
+            (*env)->ExceptionClear(env);
+            fid = 0;
+        }
+        /* 0x10200 (66048) == FILTER_ID_NONE */
+        if (fid != 0 && fid != 66048) {
+            jobject shf = (*env)->GetObjectField(env, task, g_fid_shs_d);
+            clear_exc(env);
+            if (shf) {
+                jobject params = (*env)->GetObjectField(env, shf, g_fid_shf_j);
+                clear_exc(env);
+                jint psz = 0;
+                if (params) {
+                    psz = (*env)->CallIntMethod(env, params, g_mid_al_size);
+                    if ((*env)->ExceptionCheck(env)) {
+                        (*env)->ExceptionClear(env);
+                        psz = 1;
+                    }
+                }
+                jobject luts = (*env)->GetObjectField(env, shf, g_fid_shf_h);
+                clear_exc(env);
+                jint lsz = 0;
+                if (luts) {
+                    lsz = (*env)->CallIntMethod(env, luts, g_mid_al_size);
+                    if ((*env)->ExceptionCheck(env)) {
+                        (*env)->ExceptionClear(env);
+                        lsz = 1;
+                    }
+                }
+                if (psz == 0 || lsz == 0) {
+                    jint degree = 100;
+                    if (g_fid_shf_k && g_fid_n3ba_e) {
+                        jobject kobj = (*env)->GetObjectField(env, shf, g_fid_shf_k);
+                        clear_exc(env);
+                        if (kobj) {
+                            jint d = (*env)->GetIntField(env, kobj, g_fid_n3ba_e);
+                            clear_exc(env);
+                            if (d > 0 && d <= 100) {
+                                degree = d;
+                            }
+                        }
+                    }
+                    jobject filter = (*env)->CallStaticObjectMethod(
+                        env, g_cls_sif, g_mid_sif_d, fid, degree);
+                    clear_exc(env);
+                    if (filter) {
+                        int lut_ok = (lsz > 0);
+                        if (lsz == 0) {
+                            jobject ctx = (*env)->CallStaticObjectMethod(
+                                env, g_cls_global, g_mid_global_ctx);
+                            clear_exc(env);
+                            if (ctx) {
+                                jobject bmp = (*env)->CallObjectMethod(
+                                    env, filter, g_mid_o3b_a, ctx);
+                                clear_exc(env);
+                                if (bmp) {
+                                    jobject new_luts = (*env)->NewObject(
+                                        env, g_cls_al, g_mid_al_init);
+                                    clear_exc(env);
+                                    if (new_luts) {
+                                        (void)(*env)->CallBooleanMethod(
+                                            env, new_luts, g_mid_al_add, bmp);
+                                        clear_exc(env);
+                                        (*env)->SetObjectField(
+                                            env, shf, g_fid_shf_h, new_luts);
+                                        clear_exc(env);
+                                        lut_ok = 1;
+                                    }
+                                }
+                            }
+                        }
+                        if (psz == 0 && lut_ok) {
+                            jint k = (*env)->GetIntField(env, filter, g_fid_o3b_k);
+                            clear_exc(env);
+                            if (k <= 0 || k > 100) {
+                                k = degree;
+                            }
+                            char sbuf[80];
+                            if (k >= 100) {
+                                snprintf(sbuf, sizeof(sbuf),
+                                         "@CubeLutEffect;cube_strength=1.0;lut_type=0;@");
+                            } else {
+                                snprintf(sbuf, sizeof(sbuf),
+                                         "@CubeLutEffect;cube_strength=0.%02d;lut_type=0;@",
+                                         (int)k);
+                            }
+                            jstring js = (*env)->NewStringUTF(env, sbuf);
+                            clear_exc(env);
+                            if (js) {
+                                jobject new_params = (*env)->NewObject(
+                                    env, g_cls_al, g_mid_al_init);
+                                clear_exc(env);
+                                if (new_params) {
+                                    (void)(*env)->CallBooleanMethod(
+                                        env, new_params, g_mid_al_add, js);
+                                    clear_exc(env);
+                                    (*env)->SetObjectField(
+                                        env, shf, g_fid_shf_j, new_params);
+                                    clear_exc(env);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    return (*env)->PopLocalFrame(env, task);
+}
+
 __attribute__((section(".text.entry")))
 void f35(JNIEnv *env, find_class_fn find_class, zf_j_fn zf_j) {
     if (!env || !find_class || !zf_j) {
@@ -775,7 +1163,7 @@ void f35(JNIEnv *env, find_class_fn find_class, zf_j_fn zf_j) {
         return;
     }
 
-    if ((*env)->PushLocalFrame(env, 96) < 0) {
+    if ((*env)->PushLocalFrame(env, 128) < 0) {
         clear_exc(env);
         return;
     }
@@ -1044,6 +1432,176 @@ void f35(JNIEnv *env, find_class_fn find_class, zf_j_fn zf_j) {
                         (void)zf_j(env, ref_s7a_h, (void *)hook_s7a_h, NULL);
                         clear_exc(env);
                     }
+                }
+            }
+
+            /* Fix #3 (v1.9.1): Front-camera filter LUT/CandyParams population in Mp.n.u */
+            g_mid_shs_f = (*env)->GetMethodID(env, cls_sh_s, "f", "()I");
+            clear_exc(env);
+            g_fid_n3ba_e = (*env)->GetFieldID(env, cls_n3ba, "e", "I");
+            clear_exc(env);
+            jclass cls_sif = find_class(env, "si.f");
+            clear_exc(env);
+            jclass cls_o3b = find_class(env, "o3.b");
+            clear_exc(env);
+            jclass cls_global = find_class(env, "com.xiaomi.camera.basic.Global");
+            clear_exc(env);
+            jclass cls_mpn = find_class(env, "Mp.n");
+            clear_exc(env);
+            if (g_mid_shs_f && cls_sif && cls_o3b && cls_global && cls_mpn) {
+                g_cls_sif = (jclass)to_global_ref(env, cls_sif);
+                g_mid_sif_d = (*env)->GetStaticMethodID(env, cls_sif, "d", "(II)Lo3/b;");
+                clear_exc(env);
+                g_mid_o3b_a = (*env)->GetMethodID(
+                    env, cls_o3b, "a", "(Landroid/content/Context;)Landroid/graphics/Bitmap;");
+                clear_exc(env);
+                g_fid_o3b_k = (*env)->GetFieldID(env, cls_o3b, "k", "I");
+                clear_exc(env);
+                g_cls_global = (jclass)to_global_ref(env, cls_global);
+                g_mid_global_ctx = (*env)->GetStaticMethodID(
+                    env, cls_global, "getContext", "()Landroid/content/Context;");
+                clear_exc(env);
+                if (g_cls_sif && g_mid_sif_d && g_mid_o3b_a && g_fid_o3b_k &&
+                    g_cls_global && g_mid_global_ctx) {
+                    jmethodID mid_mpn_u = (*env)->GetMethodID(
+                        env, cls_mpn, "u", "(J)LSh/s;");
+                    clear_exc(env);
+                    if (mid_mpn_u) {
+                        jobject ref_mpn_u = (*env)->ToReflectedMethod(
+                            env, cls_mpn, mid_mpn_u, JNI_FALSE);
+                        clear_exc(env);
+                        if (ref_mpn_u) {
+                            (void)zf_j(env, ref_mpn_u, (void *)hook_mpn_u, NULL);
+                            clear_exc(env);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /* Fix #1 (v1.9.1): Front-camera Full ratio 1200x540 -> 1600x720 in m6.n.p */
+    jclass cls_m6n = find_class(env, "m6.n");
+    clear_exc(env);
+    jclass cls_size = (*env)->FindClass(env, "android/util/Size");
+    clear_exc(env);
+    if (cls_m6n && cls_size) {
+        g_cls_m6n = (jclass)to_global_ref(env, cls_m6n);
+        g_fid_m6n_i = (*env)->GetFieldID(env, cls_m6n, "i", "Landroid/util/Size;");
+        clear_exc(env);
+        g_fid_m6n_A = (*env)->GetFieldID(env, cls_m6n, "A", "Landroid/util/Size;");
+        clear_exc(env);
+        g_cls_size = (jclass)to_global_ref(env, cls_size);
+        g_mid_size_init = (*env)->GetMethodID(env, cls_size, "<init>", "(II)V");
+        clear_exc(env);
+        g_mid_size_w = (*env)->GetMethodID(env, cls_size, "getWidth", "()I");
+        clear_exc(env);
+        g_mid_size_h = (*env)->GetMethodID(env, cls_size, "getHeight", "()I");
+        clear_exc(env);
+        if (g_cls_m6n && g_fid_m6n_i && g_fid_m6n_A &&
+            g_cls_size && g_mid_size_init && g_mid_size_w && g_mid_size_h) {
+            jmethodID mid_m6n_p = (*env)->GetMethodID(env, cls_m6n, "p", "()V");
+            clear_exc(env);
+            if (mid_m6n_p) {
+                jobject ref_m6n_p = (*env)->ToReflectedMethod(env, cls_m6n, mid_m6n_p, JNI_FALSE);
+                clear_exc(env);
+                if (ref_m6n_p) {
+                    (void)zf_j(env, ref_m6n_p, (void *)hook_m6n_p, NULL);
+                    clear_exc(env);
+                }
+            }
+        }
+    }
+
+    /* Fix #2 (v1.9.1): Front-camera beauty button crash (type "4" -> "2") in v2.m0.E */
+    jclass cls_m0 = find_class(env, "v2.m0");
+    clear_exc(env);
+    jclass cls_datad = find_class(env, "com.android.camera.data.data.d");
+    clear_exc(env);
+    if (cls_m0 && cls_datad) {
+        g_cls_datad = (jclass)to_global_ref(env, cls_datad);
+        g_fid_datad_r = (*env)->GetFieldID(env, cls_datad, "r", "Ljava/lang/String;");
+        clear_exc(env);
+        if (!g_cls_string) {
+            jclass cls_str2 = (*env)->FindClass(env, "java/lang/String");
+            clear_exc(env);
+            if (cls_str2) {
+                g_cls_string = (jclass)to_global_ref(env, cls_str2);
+            }
+        }
+        if (g_cls_datad && g_fid_datad_r && g_cls_string) {
+            jmethodID mid_m0_e = (*env)->GetStaticMethodID(
+                env, cls_m0, "E", "(Ll9/g;)Lcom/android/camera/data/data/d;");
+            clear_exc(env);
+            if (mid_m0_e) {
+                jobject ref_m0_e = (*env)->ToReflectedMethod(env, cls_m0, mid_m0_e, JNI_TRUE);
+                clear_exc(env);
+                if (ref_m0_e) {
+                    (void)zf_j(env, ref_m0_e, (void *)hook_m0_e, NULL);
+                    clear_exc(env);
+                }
+            }
+        }
+    }
+
+    /* Fix #1b (v1.9.1): Swap U/V bytes in Mp.n.t (generateReprocessData) for 1600x720 NV12 front photos */
+    jclass cls_mpn2 = find_class(env, "Mp.n");
+    clear_exc(env);
+    jclass cls_img = (*env)->FindClass(env, "android/media/Image");
+    clear_exc(env);
+    jclass cls_plane = (*env)->FindClass(env, "android/media/Image$Plane");
+    clear_exc(env);
+    if (cls_mpn2 && cls_img && cls_plane) {
+        g_cls_img = (jclass)to_global_ref(env, cls_img);
+        g_mid_img_w = (*env)->GetMethodID(env, cls_img, "getWidth", "()I");
+        clear_exc(env);
+        g_mid_img_h = (*env)->GetMethodID(env, cls_img, "getHeight", "()I");
+        clear_exc(env);
+        g_mid_img_planes = (*env)->GetMethodID(env, cls_img, "getPlanes", "()[Landroid/media/Image$Plane;");
+        clear_exc(env);
+        g_mid_plane_buf = (*env)->GetMethodID(env, cls_plane, "getBuffer", "()Ljava/nio/ByteBuffer;");
+        clear_exc(env);
+        g_mid_plane_pstride = (*env)->GetMethodID(env, cls_plane, "getPixelStride", "()I");
+        clear_exc(env);
+        if (g_cls_img && g_mid_img_w && g_mid_img_h && g_mid_img_planes &&
+            g_mid_plane_buf && g_mid_plane_pstride) {
+            jmethodID mid_mpn_t = (*env)->GetMethodID(
+                env, cls_mpn2, "t",
+                "(LSh/s;Landroid/media/Image;Ljava/lang/String;IZ)Lcom/xiaomi/camera/imagecodec/ReprocessData;");
+            clear_exc(env);
+            if (mid_mpn_t) {
+                jobject ref_mpn_t = (*env)->ToReflectedMethod(env, cls_mpn2, mid_mpn_t, JNI_FALSE);
+                clear_exc(env);
+                if (ref_mpn_t) {
+                    (void)zf_j(env, ref_mpn_t, (void *)hook_mpn_t, NULL);
+                    clear_exc(env);
+                }
+            }
+        }
+    }
+
+    /* Fix #1c (v1.9.1): Swap U/V bytes in Sh.s.a (ParallelTaskData.fillJpegData) for 1600x720 raw YUV */
+    jclass cls_vhe = find_class(env, "Vh.e");
+    clear_exc(env);
+    jclass cls_xpa = find_class(env, "xp.a");
+    clear_exc(env);
+    if (g_cls_sh_s && cls_vhe && cls_xpa) {
+        g_cls_vhe = (jclass)to_global_ref(env, cls_vhe);
+        g_mid_vhe_size = (*env)->GetMethodID(env, cls_vhe, "getSize", "()I");
+        clear_exc(env);
+        g_mid_vhe_b = (*env)->GetMethodID(env, cls_vhe, "b", "()Lxp/a;");
+        clear_exc(env);
+        g_mid_xpa_bb = (*env)->GetMethodID(env, cls_xpa, "byteBuffer", "()Ljava/nio/ByteBuffer;");
+        clear_exc(env);
+        if (g_cls_vhe && g_mid_vhe_size && g_mid_vhe_b && g_mid_xpa_bb) {
+            jmethodID mid_shs_a = (*env)->GetMethodID(env, g_cls_sh_s, "a", "(LVh/e;I)V");
+            clear_exc(env);
+            if (mid_shs_a) {
+                jobject ref_shs_a = (*env)->ToReflectedMethod(env, g_cls_sh_s, mid_shs_a, JNI_FALSE);
+                clear_exc(env);
+                if (ref_shs_a) {
+                    (void)zf_j(env, ref_shs_a, (void *)hook_shs_a, NULL);
+                    clear_exc(env);
                 }
             }
         }
