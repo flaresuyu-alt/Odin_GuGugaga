@@ -1,0 +1,6 @@
+id=odin_torch_fix
+name=Odin Stock Dual-LED Torch Fix
+version=v1.0.0
+versionCode=100
+author=Local Build
+description=修复 HyperOS 4 移植版 vendor.odin.kc 手电筒单灯 500mA 导致的 1~2 秒过热骤暗问题，恢复原厂双灯对称驱动（led:torch_0 + led:torch_1 + led:switch_2，默认每路 100mA 共 200mA，65°C 平缓安全保护），保留 1~100 级无级亮度调节与 persist.vendor.qlp.torch_max_ma（12~250mA/路）覆盖。

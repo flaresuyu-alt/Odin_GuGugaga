@@ -1,0 +1,57 @@
+#!/sbin/sh
+#################
+# Initialization
+#################
+umask 022
+
+OUTFD=$2
+ZIPFILE=$3
+
+if [ -f /data/adb/magisk/util_functions.sh ]; then
+    export OUTFD ZIPFILE
+    . /data/adb/magisk/util_functions.sh
+    mount_partitions
+    api_level_arch_detect
+    install_module
+    exit 0
+fi
+
+# Fallback when invoked outside Magisk's built-in installer
+ui_print() {
+    if [ -n "$OUTFD" ] && [ "$OUTFD" != "0" ]; then
+        echo "ui_print $1" >> /proc/self/fd/"$OUTFD"
+        echo "ui_print" >> /proc/self/fd/"$OUTFD"
+    else
+        echo "$1"
+    fi
+}
+
+abort() {
+    ui_print "$1"
+    rm -rf "$MODPATH"
+    exit 1
+}
+
+set_perm() {
+    chown "$2:$3" "$1" 2>/dev/null
+    chmod "$4" "$1" 2>/dev/null
+    [ -n "$5" ] && chcon "$5" "$1" 2>/dev/null
+}
+
+set_perm_recursive() {
+    find "$1" -type d 2>/dev/null | while read -r d; do
+        set_perm "$d" "$2" "$3" "$4" "$6"
+    done
+    find "$1" -type f 2>/dev/null | while read -r f; do
+        set_perm "$f" "$2" "$3" "$5" "$6"
+    done
+}
+
+MODID=odin_camera_108m_fix
+MODPATH="/data/adb/modules_update/$MODID"
+rm -rf "$MODPATH"
+mkdir -p "$MODPATH"
+unzip -o "$ZIPFILE" -x 'META-INF/*' -d "$MODPATH" >&2
+set_perm_recursive "$MODPATH" 0 0 0755 0644
+[ -f "$MODPATH/customize.sh" ] && . "$MODPATH/customize.sh"
+exit 0

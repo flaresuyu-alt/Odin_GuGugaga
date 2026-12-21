@@ -1,0 +1,6 @@
+id=odin_camera_108m_fix
+name=Odin Camera 108MP & Auto Night Fix
+version=v1.6.0
+versionCode=160
+author=Local Build
+description=修复 /vendor/framework/qcos/system-compat.so 五处问题：1 亿像素模式随机失效、自动夜景 UV 反转偏色、自动夜景逆时针旋转 90° 与 EXIF 缺失、第三方 ACTION_IMAGE_CAPTURE 确认预览翻转 90°，以及水印与 EXIF 缺少 35mm 等效焦距镜头参数（内嵌至新增 RX 段，不新增任何外部文件）。安装时按 SHA-256 校验并动态修补至标准 system/vendor 目录结构，原生兼容 NoMount、Mountify、meta-overlayfs、meta-hybrid_mount、meta-magic_mount-rs 与 Magisk。
