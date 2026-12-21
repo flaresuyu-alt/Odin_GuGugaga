@@ -31,6 +31,39 @@ static jmethodID g_mid_vfb_u = NULL;
 static jobject g_bool_true = NULL;
 static jobject g_bool_false = NULL;
 
+static jclass g_cls_sh_s = NULL;
+static jfieldID g_fid_shs_d = NULL;
+static jfieldID g_fid_shf_h = NULL;
+static jfieldID g_fid_shf_j = NULL;
+static jfieldID g_fid_shf_k = NULL;
+static jfieldID g_fid_n3ba_a = NULL;
+static jclass g_cls_al = NULL;
+static jmethodID g_mid_al_init = NULL;
+static jmethodID g_mid_al_size = NULL;
+static jmethodID g_mid_al_get = NULL;
+static jmethodID g_mid_al_add = NULL;
+static jmethodID g_mid_al_set = NULL;
+static jclass g_cls_string = NULL;
+static jmethodID g_mid_str_len = NULL;
+static jclass g_cls_ec = NULL;
+static jmethodID g_mid_ec_u = NULL;
+static jmethodID g_mid_ec_c = NULL;
+static jfieldID g_fid_ec_z = NULL;
+static jfieldID g_fid_mug_b = NULL;
+static jfieldID g_fid_mug_c = NULL;
+static jfieldID g_fid_mug_d = NULL;
+static jfieldID g_fid_mug_e = NULL;
+static jfieldID g_fid_mug_f = NULL;
+static jfieldID g_fid_mug_g = NULL;
+static jfieldID g_fid_mug_h = NULL;
+static jfieldID g_fid_mug_i = NULL;
+static jfieldID g_fid_mug_j = NULL;
+static jfieldID g_fid_shs_b = NULL;
+static jfieldID g_fid_sha_f = NULL;
+static jmethodID g_mid_al_clear = NULL;
+static atomic_uint g_cleared_cnt = 0;
+static atomic_uint g_split_cnt = 0;
+
 static void clear_exc(JNIEnv *env) {
     if ((*env)->ExceptionCheck(env)) {
         (*env)->ExceptionClear(env);
@@ -256,6 +289,474 @@ static jobject hook_t_m(void *ud, JNIEnv *env, jobject backup, jobjectArray args
     return NULL;
 }
 
+static const char *find_substr(const char *s, const char *sub) {
+    if (!s || !sub) {
+        return NULL;
+    }
+    if (sub[0] == '\0') {
+        return s;
+    }
+    for (const char *p = s; *p != '\0'; p++) {
+        const char *a = p;
+        const char *b = sub;
+        while (*a != '\0' && *b != '\0' && *a == *b) {
+            a++;
+            b++;
+        }
+        if (*b == '\0') {
+            return p;
+        }
+    }
+    return NULL;
+}
+
+static int has_substr(const char *s, const char *sub) {
+    return find_substr(s, sub) != NULL;
+}
+
+static int str_eq(const char *a, const char *b) {
+    if (!a || !b) {
+        return 0;
+    }
+    while (*a != '\0' && *b != '\0') {
+        if (*a != *b) {
+            return 0;
+        }
+        a++;
+        b++;
+    }
+    return *a == *b;
+}
+
+static int list_has_palette_script(JNIEnv *env, jobject list, jint sz) {
+    int found = 0;
+    for (jint i = 0; i < sz; i++) {
+        jobject elem = (*env)->CallObjectMethod(env, list, g_mid_al_get, i);
+        if ((*env)->ExceptionCheck(env)) {
+            (*env)->ExceptionClear(env);
+            break;
+        }
+        if (elem && (*env)->IsInstanceOf(env, elem, g_cls_string)) {
+            const char *utf = (*env)->GetStringUTFChars(env, (jstring)elem, NULL);
+            if (utf) {
+                if (has_substr(utf, "StyleAdjustEffect") ||
+                    has_substr(utf, "BlackMistEffect") ||
+                    has_substr(utf, "WhiteMistEffect")) {
+                    found = 1;
+                }
+                (*env)->ReleaseStringUTFChars(env, (jstring)elem, utf);
+            }
+            clear_exc(env);
+        }
+        if (elem) {
+            (*env)->DeleteLocalRef(env, elem);
+        }
+        if (found) {
+            break;
+        }
+    }
+    return found;
+}
+
+static jobject hook_l7t_a(void *ud, JNIEnv *env, jobject backup, jobjectArray args) {
+    (void)ud;
+    if (!env) {
+        return NULL;
+    }
+
+    if ((*env)->PushLocalFrame(env, 24) >= 0) {
+        jobject task = find_arg_instance(env, args, g_cls_sh_s);
+        if (task) {
+            jobject sha = (*env)->GetObjectField(env, task, g_fid_shs_b);
+            clear_exc(env);
+            jint ptype = sha ? (*env)->GetIntField(env, sha, g_fid_sha_f) : -1;
+            clear_exc(env);
+            if (ptype != -1) {
+                jobject shf = (*env)->GetObjectField(env, task, g_fid_shs_d);
+                clear_exc(env);
+                if (shf) {
+                    jobject list = (*env)->GetObjectField(env, shf, g_fid_shf_j);
+                    clear_exc(env);
+                    jint sz = 0;
+                    if (list) {
+                        sz = (*env)->CallIntMethod(env, list, g_mid_al_size);
+                        if ((*env)->ExceptionCheck(env)) {
+                            (*env)->ExceptionClear(env);
+                            sz = 0;
+                        }
+                    }
+                    if (list && sz > 0 && list_has_palette_script(env, list, sz)) {
+                        (*env)->CallVoidMethod(env, list, g_mid_al_clear);
+                        clear_exc(env);
+                        jobject kobj = (*env)->GetObjectField(env, shf, g_fid_shf_k);
+                        clear_exc(env);
+                        if (kobj) {
+                            jobject cur = (*env)->GetObjectField(env, kobj, g_fid_n3ba_a);
+                            clear_exc(env);
+                            if (cur && (*env)->IsInstanceOf(env, cur, g_cls_string)) {
+                                const char *utf = (*env)->GetStringUTFChars(env, (jstring)cur, NULL);
+                                int is_palette = 0;
+                                if (utf) {
+                                    is_palette = str_eq(utf, "palette");
+                                    (*env)->ReleaseStringUTFChars(env, (jstring)cur, utf);
+                                }
+                                clear_exc(env);
+                                if (is_palette) {
+                                    jstring empty = (*env)->NewStringUTF(env, "");
+                                    clear_exc(env);
+                                    if (empty) {
+                                        (*env)->SetObjectField(env, kobj, g_fid_n3ba_a, empty);
+                                        clear_exc(env);
+                                    }
+                                }
+                            }
+                        }
+                        atomic_fetch_add(&g_cleared_cnt, 1);
+                    }
+                }
+            }
+        }
+        (*env)->PopLocalFrame(env, NULL);
+    } else {
+        clear_exc(env);
+    }
+
+    if (g_zf_k && backup) {
+        return g_zf_k(env, backup, args);
+    }
+    return NULL;
+}
+
+static jobject hook_s7a_h(void *ud, JNIEnv *env, jobject backup, jobjectArray args) {
+    (void)ud;
+    if (!env) {
+        return NULL;
+    }
+
+    if ((*env)->PushLocalFrame(env, 32) >= 0) {
+        jobject task = find_arg_instance(env, args, g_cls_sh_s);
+        jobject shf = task ? (*env)->GetObjectField(env, task, g_fid_shs_d) : NULL;
+        clear_exc(env);
+        jobject list = shf ? (*env)->GetObjectField(env, shf, g_fid_shf_j) : NULL;
+        clear_exc(env);
+
+        if (list) {
+            jint sz = (*env)->CallIntMethod(env, list, g_mid_al_size);
+            if ((*env)->ExceptionCheck(env)) {
+                (*env)->ExceptionClear(env);
+                sz = 0;
+            }
+            if (sz == 1) {
+                jobject elem0 = (*env)->CallObjectMethod(env, list, g_mid_al_get, 0);
+                if ((*env)->ExceptionCheck(env)) {
+                    (*env)->ExceptionClear(env);
+                    elem0 = NULL;
+                }
+                if (elem0 && (*env)->IsInstanceOf(env, elem0, g_cls_string)) {
+                    const char *utf = (*env)->GetStringUTFChars(env, (jstring)elem0, NULL);
+                    if (utf) {
+                        if (find_substr(utf, "CubeLutEffect")) {
+                            const char *s1 = find_substr(utf, "@StyleAdjustEffect");
+                            const char *s2 = find_substr(utf, "@BlackMistEffect");
+                            const char *s3 = find_substr(utf, "@WhiteMistEffect");
+                            const char *split = s1;
+                            if (s2 && (!split || s2 < split)) {
+                                split = s2;
+                            }
+                            if (s3 && (!split || s3 < split)) {
+                                split = s3;
+                            }
+                            if (split && split > utf) {
+                                size_t plen = (size_t)(split - utf);
+                                while (plen > 0 && utf[plen - 1] == '@') {
+                                    plen--;
+                                }
+                                if (plen > 0 && plen < 1024) {
+                                    char prefix[1024];
+                                    for (size_t i = 0; i < plen; i++) {
+                                        prefix[i] = utf[i];
+                                        asm volatile("" : "+r"(i));
+                                    }
+                                    prefix[plen] = '\0';
+                                    jstring jp = (*env)->NewStringUTF(env, prefix);
+                                    clear_exc(env);
+                                    jstring js = (*env)->NewStringUTF(env, split);
+                                    clear_exc(env);
+                                    if (jp && js) {
+                                        (void)(*env)->CallObjectMethod(env, list, g_mid_al_set, 0, jp);
+                                        clear_exc(env);
+                                        (void)(*env)->CallBooleanMethod(env, list, g_mid_al_add, js);
+                                        clear_exc(env);
+                                        atomic_fetch_add(&g_split_cnt, 1);
+                                    }
+                                }
+                            }
+                        } else if (has_substr(utf, "StyleAdjustEffect") ||
+                                   has_substr(utf, "BlackMistEffect") ||
+                                   has_substr(utf, "WhiteMistEffect")) {
+                            jobject luts = (*env)->GetObjectField(env, shf, g_fid_shf_h);
+                            clear_exc(env);
+                            jint lut_sz = 0;
+                            if (luts) {
+                                lut_sz = (*env)->CallIntMethod(env, luts, g_mid_al_size);
+                                if ((*env)->ExceptionCheck(env)) {
+                                    (*env)->ExceptionClear(env);
+                                    lut_sz = 1;
+                                }
+                            }
+                            if (lut_sz == 0) {
+                                jstring empty = (*env)->NewStringUTF(env, "");
+                                clear_exc(env);
+                                if (empty) {
+                                    (void)(*env)->CallObjectMethod(env, list, g_mid_al_set, 0, empty);
+                                    clear_exc(env);
+                                    (void)(*env)->CallBooleanMethod(env, list, g_mid_al_add, elem0);
+                                    clear_exc(env);
+                                    atomic_fetch_add(&g_split_cnt, 1);
+                                }
+                            }
+                        }
+                        (*env)->ReleaseStringUTFChars(env, (jstring)elem0, utf);
+                        clear_exc(env);
+                    }
+                }
+            }
+        }
+        (*env)->PopLocalFrame(env, NULL);
+    } else {
+        clear_exc(env);
+    }
+
+    if (g_zf_k && backup) {
+        return g_zf_k(env, backup, args);
+    }
+    return NULL;
+}
+
+static void ensure_filter_gate(JNIEnv *env, jobject shf) {
+    jobject kobj = (*env)->GetObjectField(env, shf, g_fid_shf_k);
+    clear_exc(env);
+    if (!kobj) {
+        return;
+    }
+    jobject cur = (*env)->GetObjectField(env, kobj, g_fid_n3ba_a);
+    clear_exc(env);
+    int need_set = 0;
+    if (!cur) {
+        need_set = 1;
+    } else if ((*env)->IsInstanceOf(env, cur, g_cls_string)) {
+        jint len = (*env)->CallIntMethod(env, cur, g_mid_str_len);
+        if ((*env)->ExceptionCheck(env)) {
+            (*env)->ExceptionClear(env);
+            len = 1;
+        }
+        if (len == 0) {
+            need_set = 1;
+        }
+    }
+    if (need_set) {
+        jstring tag = (*env)->NewStringUTF(env, "palette");
+        clear_exc(env);
+        if (tag) {
+            (*env)->SetObjectField(env, kobj, g_fid_n3ba_a, tag);
+            clear_exc(env);
+        }
+    }
+}
+
+static jobject hook_w6b_a(void *ud, JNIEnv *env, jobject backup, jobjectArray args) {
+    (void)ud;
+    if (!env) {
+        return NULL;
+    }
+
+    if ((*env)->PushLocalFrame(env, 48) >= 0) {
+        jobject task = find_arg_instance(env, args, g_cls_sh_s);
+        jobject shf = task ? (*env)->GetObjectField(env, task, g_fid_shs_d) : NULL;
+        clear_exc(env);
+
+        if (shf) {
+            jobject list = (*env)->GetObjectField(env, shf, g_fid_shf_j);
+            clear_exc(env);
+            jint sz = 0;
+            int list_ok = 1;
+            if (list) {
+                sz = (*env)->CallIntMethod(env, list, g_mid_al_size);
+                if ((*env)->ExceptionCheck(env)) {
+                    (*env)->ExceptionClear(env);
+                    list_ok = 0;
+                    sz = 0;
+                }
+            }
+
+            if (list_ok) {
+                int already_has = (sz > 0) ? list_has_palette_script(env, list, sz) : 0;
+
+                if (already_has) {
+                    ensure_filter_gate(env, shf);
+                } else {
+                    jobject ec = (*env)->CallStaticObjectMethod(env, g_cls_ec, g_mid_ec_u);
+                    if ((*env)->ExceptionCheck(env)) {
+                        (*env)->ExceptionClear(env);
+                        ec = NULL;
+                    }
+                    jobject mug = NULL;
+                    if (ec) {
+                        jobject lock = (*env)->GetObjectField(env, ec, g_fid_ec_z);
+                        clear_exc(env);
+                        int locked = 0;
+                        if (lock) {
+                            if ((*env)->MonitorEnter(env, lock) == 0) {
+                                locked = 1;
+                            } else {
+                                clear_exc(env);
+                            }
+                        }
+                        mug = (*env)->CallObjectMethod(env, ec, g_mid_ec_c);
+                        if ((*env)->ExceptionCheck(env)) {
+                            (*env)->ExceptionClear(env);
+                            mug = NULL;
+                        }
+                        if (locked) {
+                            (void)(*env)->MonitorExit(env, lock);
+                            clear_exc(env);
+                        }
+                    }
+
+                    if (mug) {
+                        jint algos = (*env)->GetIntField(env, mug, g_fid_mug_b);
+                        clear_exc(env);
+                        jint soft_light = (*env)->GetIntField(env, mug, g_fid_mug_j);
+                        clear_exc(env);
+
+                        if (algos > 0 || soft_light > 0) {
+                            char script[512];
+                            int pos = 0;
+                            script[0] = '\0';
+
+                            if (algos > 0) {
+                                float sharpen = (*env)->GetFloatField(env, mug, g_fid_mug_c);
+                                float contrast = (*env)->GetFloatField(env, mug, g_fid_mug_d);
+                                float sat = (*env)->GetFloatField(env, mug, g_fid_mug_e);
+                                float temp = (*env)->GetFloatField(env, mug, g_fid_mug_f);
+                                float tint = (*env)->GetFloatField(env, mug, g_fid_mug_g);
+                                float grain = (*env)->GetFloatField(env, mug, g_fid_mug_h);
+                                float vignette = (*env)->GetFloatField(env, mug, g_fid_mug_i);
+                                clear_exc(env);
+
+                                int n = snprintf(
+                                    script, sizeof(script),
+                                    "@StyleAdjustEffect;Algos=%d;SharpenIntensity=%.4f;"
+                                    "ContrastIntensity=%.4f;SaturationIntensity=%.4f;"
+                                    "Temperature=%.4f;Tint=%.4f;Grain=%.4f;VignetteIntensity=%.4f",
+                                    (int)algos, (double)sharpen, (double)contrast, (double)sat,
+                                    (double)temp, (double)tint, (double)grain, (double)vignette);
+                                if (n > 0) {
+                                    pos = (n < (int)sizeof(script)) ? n : ((int)sizeof(script) - 1);
+                                }
+                            }
+
+                            const char *mist = NULL;
+                            if (soft_light == 1) {
+                                mist = "@BlackMistEffect;LumThresh=0.5;Raduis=4.0;MixRatio=0.3";
+                            } else if (soft_light == 2) {
+                                mist = "@BlackMistEffect;LumThresh=0.5;Raduis=4.0;MixRatio=0.5";
+                            } else if (soft_light == 3) {
+                                mist = "@BlackMistEffect;LumThresh=0.5;Raduis=4.0;MixRatio=0.8";
+                            } else if (soft_light == 4) {
+                                mist = "@WhiteMistEffect;LumThresh=0.1;Raduis=4.0;MixRatio=0.6";
+                            } else if (soft_light == 5) {
+                                mist = "@WhiteMistEffect;LumThresh=0.1;Raduis=4.0;MixRatio=0.8";
+                            }
+
+                            if (mist && pos < (int)sizeof(script) - 1) {
+                                int n = snprintf(script + pos, sizeof(script) - (size_t)pos, "%s", mist);
+                                if (n > 0) {
+                                    int rem = (int)sizeof(script) - 1 - pos;
+                                    pos += (n < rem) ? n : rem;
+                                }
+                            }
+
+                            if (pos > 0 && script[0] != '\0') {
+                                int applied = 0;
+                                if (!list || sz == 0) {
+                                    if (!list) {
+                                        list = (*env)->NewObject(env, g_cls_al, g_mid_al_init);
+                                        clear_exc(env);
+                                        if (list) {
+                                            (*env)->SetObjectField(env, shf, g_fid_shf_j, list);
+                                            clear_exc(env);
+                                        }
+                                    }
+                                    if (list) {
+                                        jstring empty = (*env)->NewStringUTF(env, "");
+                                        clear_exc(env);
+                                        jstring js = (*env)->NewStringUTF(env, script);
+                                        clear_exc(env);
+                                        if (empty && js) {
+                                            (void)(*env)->CallBooleanMethod(env, list, g_mid_al_add, empty);
+                                            clear_exc(env);
+                                            (void)(*env)->CallBooleanMethod(env, list, g_mid_al_add, js);
+                                            clear_exc(env);
+                                            applied = 1;
+                                        }
+                                    }
+                                } else if (sz == 1) {
+                                    jstring js = (*env)->NewStringUTF(env, script);
+                                    clear_exc(env);
+                                    if (js) {
+                                        (void)(*env)->CallBooleanMethod(env, list, g_mid_al_add, js);
+                                        clear_exc(env);
+                                        applied = 1;
+                                    }
+                                } else {
+                                    jobject last = (*env)->CallObjectMethod(env, list, g_mid_al_get, sz - 1);
+                                    if ((*env)->ExceptionCheck(env)) {
+                                        (*env)->ExceptionClear(env);
+                                        last = NULL;
+                                    }
+                                    if (last && (*env)->IsInstanceOf(env, last, g_cls_string)) {
+                                        const char *last_utf = (*env)->GetStringUTFChars(env, (jstring)last, NULL);
+                                        if (last_utf) {
+                                            char merged[1024];
+                                            int mn = snprintf(merged, sizeof(merged), "%s%s", last_utf, script);
+                                            (*env)->ReleaseStringUTFChars(env, (jstring)last, last_utf);
+                                            clear_exc(env);
+                                            if (mn > 0 && mn < (int)sizeof(merged)) {
+                                                jstring jm = (*env)->NewStringUTF(env, merged);
+                                                clear_exc(env);
+                                                if (jm) {
+                                                    (void)(*env)->CallObjectMethod(env, list, g_mid_al_set, sz - 1, jm);
+                                                    clear_exc(env);
+                                                    applied = 1;
+                                                }
+                                            }
+                                        } else {
+                                            clear_exc(env);
+                                        }
+                                    }
+                                }
+                                if (applied) {
+                                    ensure_filter_gate(env, shf);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        (*env)->PopLocalFrame(env, NULL);
+    } else {
+        clear_exc(env);
+    }
+
+    if (g_zf_k && backup) {
+        return g_zf_k(env, backup, args);
+    }
+    return NULL;
+}
+
 __attribute__((section(".text.entry")))
 void f35(JNIEnv *env, find_class_fn find_class, zf_j_fn zf_j) {
     if (!env || !find_class || !zf_j) {
@@ -274,7 +775,7 @@ void f35(JNIEnv *env, find_class_fn find_class, zf_j_fn zf_j) {
         return;
     }
 
-    if ((*env)->PushLocalFrame(env, 64) < 0) {
+    if ((*env)->PushLocalFrame(env, 96) < 0) {
         clear_exc(env);
         return;
     }
@@ -419,6 +920,131 @@ void f35(JNIEnv *env, find_class_fn find_class, zf_j_fn zf_j) {
             if (ref_t_m) {
                 (void)zf_j(env, ref_t_m, (void *)hook_t_m, NULL);
                 clear_exc(env);
+            }
+        }
+    }
+
+    jclass cls_sh_s = find_class(env, "Sh.s");
+    clear_exc(env);
+    jclass cls_sh_a = find_class(env, "Sh.a");
+    clear_exc(env);
+    jclass cls_sh_f = find_class(env, "Sh.f");
+    clear_exc(env);
+    jclass cls_l7t = find_class(env, "l7.t");
+    clear_exc(env);
+    jclass cls_n3ba = find_class(env, "n3.b$a");
+    clear_exc(env);
+    jclass cls_al = (*env)->FindClass(env, "java/util/ArrayList");
+    clear_exc(env);
+    jclass cls_str = (*env)->FindClass(env, "java/lang/String");
+    clear_exc(env);
+    jclass cls_ec = find_class(env, "com.xiaomi.camera.effect.EffectController");
+    clear_exc(env);
+    jclass cls_mug = find_class(env, "Mu.g");
+    clear_exc(env);
+    jclass cls_w6b = find_class(env, "w6.b");
+    clear_exc(env);
+
+    if (cls_sh_s && cls_sh_a && cls_sh_f && cls_l7t &&
+        cls_n3ba && cls_al && cls_str && cls_ec && cls_mug && cls_w6b) {
+        g_cls_sh_s = (jclass)to_global_ref(env, cls_sh_s);
+        g_fid_shs_b = (*env)->GetFieldID(env, cls_sh_s, "b", "LSh/a;");
+        clear_exc(env);
+        g_fid_sha_f = (*env)->GetFieldID(env, cls_sh_a, "f", "I");
+        clear_exc(env);
+        g_fid_shs_d = (*env)->GetFieldID(env, cls_sh_s, "d", "LSh/f;");
+        clear_exc(env);
+        g_fid_shf_h = (*env)->GetFieldID(env, cls_sh_f, "h", "Ljava/util/ArrayList;");
+        clear_exc(env);
+        g_fid_shf_j = (*env)->GetFieldID(env, cls_sh_f, "j", "Ljava/util/ArrayList;");
+        clear_exc(env);
+        g_fid_shf_k = (*env)->GetFieldID(env, cls_sh_f, "k", "Ln3/b$a;");
+        clear_exc(env);
+        g_fid_n3ba_a = (*env)->GetFieldID(env, cls_n3ba, "a", "Ljava/lang/String;");
+        clear_exc(env);
+        g_cls_al = (jclass)to_global_ref(env, cls_al);
+        g_mid_al_init = (*env)->GetMethodID(env, cls_al, "<init>", "()V");
+        clear_exc(env);
+        g_mid_al_size = (*env)->GetMethodID(env, cls_al, "size", "()I");
+        clear_exc(env);
+        g_mid_al_get = (*env)->GetMethodID(env, cls_al, "get", "(I)Ljava/lang/Object;");
+        clear_exc(env);
+        g_mid_al_add = (*env)->GetMethodID(env, cls_al, "add", "(Ljava/lang/Object;)Z");
+        clear_exc(env);
+        g_mid_al_set = (*env)->GetMethodID(env, cls_al, "set", "(ILjava/lang/Object;)Ljava/lang/Object;");
+        clear_exc(env);
+        g_mid_al_clear = (*env)->GetMethodID(env, cls_al, "clear", "()V");
+        clear_exc(env);
+        g_cls_string = (jclass)to_global_ref(env, cls_str);
+        g_mid_str_len = (*env)->GetMethodID(env, cls_str, "length", "()I");
+        clear_exc(env);
+        g_cls_ec = (jclass)to_global_ref(env, cls_ec);
+        g_mid_ec_u = (*env)->GetStaticMethodID(
+            env, cls_ec, "u", "()Lcom/xiaomi/camera/effect/EffectController;");
+        clear_exc(env);
+        g_mid_ec_c = (*env)->GetMethodID(env, cls_ec, "c", "()LMu/g;");
+        clear_exc(env);
+        g_fid_ec_z = (*env)->GetFieldID(env, cls_ec, "Z", "Ljava/lang/Object;");
+        clear_exc(env);
+        g_fid_mug_b = (*env)->GetFieldID(env, cls_mug, "b", "I");
+        clear_exc(env);
+        g_fid_mug_c = (*env)->GetFieldID(env, cls_mug, "c", "F");
+        clear_exc(env);
+        g_fid_mug_d = (*env)->GetFieldID(env, cls_mug, "d", "F");
+        clear_exc(env);
+        g_fid_mug_e = (*env)->GetFieldID(env, cls_mug, "e", "F");
+        clear_exc(env);
+        g_fid_mug_f = (*env)->GetFieldID(env, cls_mug, "f", "F");
+        clear_exc(env);
+        g_fid_mug_g = (*env)->GetFieldID(env, cls_mug, "g", "F");
+        clear_exc(env);
+        g_fid_mug_h = (*env)->GetFieldID(env, cls_mug, "h", "F");
+        clear_exc(env);
+        g_fid_mug_i = (*env)->GetFieldID(env, cls_mug, "i", "F");
+        clear_exc(env);
+        g_fid_mug_j = (*env)->GetFieldID(env, cls_mug, "j", "I");
+        clear_exc(env);
+
+        if (g_cls_sh_s && g_fid_shs_b && g_fid_sha_f &&
+            g_fid_shs_d && g_fid_shf_h && g_fid_shf_j && g_fid_shf_k && g_fid_n3ba_a &&
+            g_cls_al && g_mid_al_init &&
+            g_mid_al_size && g_mid_al_get && g_mid_al_add && g_mid_al_set && g_mid_al_clear &&
+            g_cls_string && g_mid_str_len && g_cls_ec && g_mid_ec_u && g_mid_ec_c && g_fid_ec_z &&
+            g_fid_mug_b && g_fid_mug_c && g_fid_mug_d && g_fid_mug_e &&
+            g_fid_mug_f && g_fid_mug_g && g_fid_mug_h && g_fid_mug_i && g_fid_mug_j) {
+            jmethodID mid_l7t_a = (*env)->GetMethodID(env, cls_l7t, "a", "(LSh/s;)[Lq7/d;");
+            clear_exc(env);
+            jmethodID mid_w6b_a = (*env)->GetMethodID(env, cls_w6b, "a", "(LSh/s;)V");
+            clear_exc(env);
+            if (mid_w6b_a && mid_l7t_a) {
+                jobject ref_w6b_a = (*env)->ToReflectedMethod(env, cls_w6b, mid_w6b_a, JNI_FALSE);
+                clear_exc(env);
+                if (ref_w6b_a) {
+                    (void)zf_j(env, ref_w6b_a, (void *)hook_w6b_a, NULL);
+                    clear_exc(env);
+                }
+                jobject ref_l7t_a = (*env)->ToReflectedMethod(env, cls_l7t, mid_l7t_a, JNI_FALSE);
+                clear_exc(env);
+                if (ref_l7t_a) {
+                    (void)zf_j(env, ref_l7t_a, (void *)hook_l7t_a, NULL);
+                    clear_exc(env);
+                }
+            }
+            jclass cls_s7a = find_class(env, "s7.a");
+            clear_exc(env);
+            if (cls_s7a) {
+                jmethodID mid_s7a_h = (*env)->GetStaticMethodID(
+                    env, cls_s7a, "h",
+                    "(LVh/e;ZZZLi3/a;Landroid/util/Size;ILSh/s;)LDa/b;");
+                clear_exc(env);
+                if (mid_s7a_h) {
+                    jobject ref_s7a_h = (*env)->ToReflectedMethod(env, cls_s7a, mid_s7a_h, JNI_TRUE);
+                    clear_exc(env);
+                    if (ref_s7a_h) {
+                        (void)zf_j(env, ref_s7a_h, (void *)hook_s7a_h, NULL);
+                        clear_exc(env);
+                    }
+                }
             }
         }
     }

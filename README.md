@@ -6,18 +6,18 @@
 
 ```text
 Odin_GuGugaga/
-├── odin_camera_108m_fix/   # 相机修复模块源码与安装脚本 (v1.8.0)
+├── odin_camera_108m_fix/   # 相机修复模块源码与安装脚本 (v1.9.0)
 ├── odin_torch_fix/         # 手电筒双灯修复模块与补丁脚本 (v1.0.0)
 └── zip/                    # 可直接刷入的模块包
-    ├── odin_camera_108m_fix-v1.8.0.zip
+    ├── odin_camera_108m_fix-v1.9.0.zip
     └── odin_torch_fix-v1.0.0.zip
 ```
 
 ## 模块说明
 
-### `odin_camera_108m_fix`（v1.8.0）
+### `odin_camera_108m_fix`（v1.9.0）
 
-- **安装包**：`zip/odin_camera_108m_fix-v1.8.0.zip`（SHA-256：`eda5281cdfb3926c77b95057fa1cccece8db72f9ca4181c7e52b1ca4024e3265`）
+- **安装包**：`zip/odin_camera_108m_fix-v1.9.0.zip`（SHA-256：`d0cf78ffb9625031e9e3679c88f977400076d1dab0769bdfb3bd7dbb6da9b01b`）
 - **目标文件**：`/vendor/framework/qcos/system-compat.so`
 - **修复内容**：
   1. 1 亿像素模式随机失效
@@ -28,10 +28,11 @@ Odin_GuGugaga/
   6. 人像模式双摄后处理 `SIGSEGV` 崩溃导致照片一直停留在“处理中”（修复 `0x2f612c` 中未初始化栈槽 `[sp, #0x18]` 覆盖 `[x29, #-0x80]` 导致的 `IsInstanceOf` 空/野指针崩溃）
   7. 1:1 画幅降级为 3:4（hook `l9.h.I4` 启用 `odin` HAL 全镜头原生 1:1 预览与拍摄流）
   8. 2:3（`3x2`）画幅卡死（`odin` HAL 无高分辨率 3:2 流；hook `r2.T.m` 从画幅菜单移除不支持的 2:3 选项）
+  9. 滤镜模式下调色盘（`StyleAdjustEffect`）与柔光（`BlackMistEffect`/`WhiteMistEffect`）在后处理中丢失、多重水印与画面撕裂、后处理色相反转（`0x2ef3a4` 错误翻转 `CandySDK` YUV 格式标志导致冷暖调黄变蓝），以及叠加柔光与冷暖调时预览缩略图先黑后正常的问题（hook `w6.b.a`、`l7.t.a`、`s7.a.h` 并修补 `0x2ef3a4`）
 - **校验哈希**：
   - `ORIG_SHA256`：`a27e91a49356228e12da0d0dfbc4238dbf9c55f5333a3e0fc082f8f2affaba2c`
-  - `PATCHED_SHA256`：`832d90328550fb85bd4225e1458827889af2c665b0703310e7cceaa6757b9b7e`
-- **升级兼容性**：支持从原厂、`v1.0`–`v1.5.0` 全量修补及 `v1.6.0` / `v1.7.0` 增量修补升级为同一份 `v1.8.0`。安装脚本输出标准 `system/vendor` 结构，兼容 NoMount、Mountify、meta-overlayfs、meta-hybrid_mount、meta-magic_mount-rs 与 Magisk。
+  - `PATCHED_SHA256`：`3862e2351bec7f64b260159a0b3263225bff6c7225ea7316efc195b121b87140`
+- **升级兼容性**：支持从原厂、`v1.0`–`v1.5.0` 全量修补及 `v1.6.0` / `v1.7.0` / `v1.8.0` 增量修补升级为同一份 `v1.9.0`。安装脚本输出标准 `system/vendor` 结构，兼容 NoMount、Mountify、meta-overlayfs、meta-hybrid_mount、meta-magic_mount-rs 与 Magisk。
 
 ### `odin_torch_fix`（v1.0.0）
 
