@@ -28,6 +28,9 @@ static jfieldID g_fid_da_k = NULL;
 static jfieldID g_fid_db_a = NULL;
 static jmethodID g_mid_vfb_u = NULL;
 
+static jobject g_bool_true = NULL;
+static jobject g_bool_false = NULL;
+
 static void clear_exc(JNIEnv *env) {
     if ((*env)->ExceptionCheck(env)) {
         (*env)->ExceptionClear(env);
@@ -214,6 +217,45 @@ static jobject hook_da_d(void *ud, JNIEnv *env, jobject backup, jobjectArray arg
     return (*env)->PopLocalFrame(env, orig);
 }
 
+static jobject hook_h_i4(void *ud, JNIEnv *env, jobject backup, jobjectArray args) {
+    (void)ud;
+    if (!env) {
+        return NULL;
+    }
+    if (!g_bool_true || !g_bool_false) {
+        if (g_zf_k && backup) {
+            jobject orig = g_zf_k(env, backup, args);
+            clear_exc(env);
+            return orig;
+        }
+        return NULL;
+    }
+    if ((*env)->PushLocalFrame(env, 16) < 0) {
+        clear_exc(env);
+        return g_bool_false;
+    }
+
+    jobject arg0 = NULL;
+    if (args) {
+        jsize n = (*env)->GetArrayLength(env, args);
+        clear_exc(env);
+        if (n >= 1) {
+            arg0 = (*env)->GetObjectArrayElement(env, args, 0);
+            clear_exc(env);
+        }
+    }
+
+    return (*env)->PopLocalFrame(env, arg0 ? g_bool_true : g_bool_false);
+}
+
+static jobject hook_t_m(void *ud, JNIEnv *env, jobject backup, jobjectArray args) {
+    (void)ud;
+    (void)env;
+    (void)backup;
+    (void)args;
+    return NULL;
+}
+
 __attribute__((section(".text.entry")))
 void f35(JNIEnv *env, find_class_fn find_class, zf_j_fn zf_j) {
     if (!env || !find_class || !zf_j) {
@@ -232,7 +274,7 @@ void f35(JNIEnv *env, find_class_fn find_class, zf_j_fn zf_j) {
         return;
     }
 
-    if ((*env)->PushLocalFrame(env, 32) < 0) {
+    if ((*env)->PushLocalFrame(env, 64) < 0) {
         clear_exc(env);
         return;
     }
@@ -326,6 +368,57 @@ void f35(JNIEnv *env, find_class_fn find_class, zf_j_fn zf_j) {
                     (void)zf_j(env, ref_da_d, (void *)hook_da_d, NULL);
                     clear_exc(env);
                 }
+            }
+        }
+    }
+
+    jclass cls_bool = (*env)->FindClass(env, "java/lang/Boolean");
+    clear_exc(env);
+    if (cls_bool) {
+        jfieldID fid_true = (*env)->GetStaticFieldID(env, cls_bool, "TRUE", "Ljava/lang/Boolean;");
+        clear_exc(env);
+        jfieldID fid_false = (*env)->GetStaticFieldID(env, cls_bool, "FALSE", "Ljava/lang/Boolean;");
+        clear_exc(env);
+        if (fid_true) {
+            jobject b_true = (*env)->GetStaticObjectField(env, cls_bool, fid_true);
+            clear_exc(env);
+            g_bool_true = to_global_ref(env, b_true);
+        }
+        if (fid_false) {
+            jobject b_false = (*env)->GetStaticObjectField(env, cls_bool, fid_false);
+            clear_exc(env);
+            g_bool_false = to_global_ref(env, b_false);
+        }
+    }
+
+    if (g_bool_true && g_bool_false) {
+        jclass cls_h = find_class(env, "l9.h");
+        clear_exc(env);
+        if (cls_h) {
+            jmethodID mid_h_i4 = (*env)->GetStaticMethodID(env, cls_h, "I4", "(Ll9/g;)Z");
+            clear_exc(env);
+            if (mid_h_i4) {
+                jobject ref_h_i4 = (*env)->ToReflectedMethod(env, cls_h, mid_h_i4, JNI_TRUE);
+                clear_exc(env);
+                if (ref_h_i4) {
+                    (void)zf_j(env, ref_h_i4, (void *)hook_h_i4, NULL);
+                    clear_exc(env);
+                }
+            }
+        }
+    }
+
+    jclass cls_t = find_class(env, "r2.T");
+    clear_exc(env);
+    if (cls_t) {
+        jmethodID mid_t_m = (*env)->GetStaticMethodID(env, cls_t, "m", "(Ljava/util/ArrayList;)V");
+        clear_exc(env);
+        if (mid_t_m) {
+            jobject ref_t_m = (*env)->ToReflectedMethod(env, cls_t, mid_t_m, JNI_TRUE);
+            clear_exc(env);
+            if (ref_t_m) {
+                (void)zf_j(env, ref_t_m, (void *)hook_t_m, NULL);
+                clear_exc(env);
             }
         }
     }
