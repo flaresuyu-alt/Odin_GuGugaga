@@ -7,7 +7,8 @@ V110_SHA256="7c2ccfac141a489e276c70300c163144d07ebc663e2704a6b8af7ef1b6a28aa1"
 V120_SHA256="2e26f2c77a6c3f2f3edbe95fb8df0afb83110816bd6c9b5de5b7afcdcfea112d"
 V140_SHA256="37f78c3af23f56ca3292fc461d4a4fb3296594937700aabbb6ca93bb421afdd3"
 V150_SHA256="e63060e8ed7b603ee5b0e2a8e4e0c2abd185977a729fb1effd30ccbd984ba378"
-PATCHED_SHA256="2cbcfa5b2e4613aef62e587f9272bd64e66df862b35696ae63dc1666f15ae47e"
+V160_SHA256="2cbcfa5b2e4613aef62e587f9272bd64e66df862b35696ae63dc1666f15ae47e"
+PATCHED_SHA256="a3c2aeb8d2c322fc3d26c88ca155c6262a4c2ed0bdfffe172d8cd3ff9d1dacc4"
 
 PATCH_108M_OFFSET=3432208
 PATCH_NIGHT_OFFSET=2879924
@@ -25,6 +26,8 @@ PATCH_F35_1_OFFSET=2586572
 PATCH_F35_2_OFFSET=2386076
 PATCH_F35_3_OFFSET=2890212
 PATCH_F35_STR_OFFSET=3754044
+PATCH_PORTRAIT_STORE_OFFSET=3090464
+PATCH_PORTRAIT_NOP_OFFSET=3092312
 PATCH_BSS_MEMSZ_OFFSET=328
 PATCH_PHDR_LOAD_OFFSET=568
 
@@ -67,7 +70,7 @@ get_selinux_ctx() {
 }
 
 ui_print "************************************************"
-ui_print "  Odin Camera 108MP & Auto Night Fix (v1.6.0)   "
+ui_print "  Odin Camera 108MP & Auto Night Fix (v1.7.0)   "
 ui_print "  适用机型: Xiaomi MIX 4 (odin)                 "
 ui_print "************************************************"
 
@@ -111,13 +114,21 @@ case "$CUR_SHA256" in
         printf '\344\007\131\051\242\303\124\270\340\353\100\375\240\032\000\260\000\300\031\221\343\003\002\052\345\003\004\052\273\302\377\227\073\010\000\024' | $DD of="$TMP_FILE" bs=1 seek="$PATCH_F35_2_OFFSET" conv=notrunc 2>/dev/null || { rm -f "$TMP_FILE"; abort "! 恢复等效焦距旧补丁 (Part 2) 失败。"; }
         printf '\141\106\102\271\142\066\102\271\340\026\000\320\000\000\033\221\143\226\104\271\144\106\104\271\145\102\104\271\151\326\375\227\350\004\000\024' | $DD of="$TMP_FILE" bs=1 seek="$PATCH_F35_3_OFFSET" conv=notrunc 2>/dev/null || { rm -f "$TMP_FILE"; abort "! 恢复等效焦距旧补丁 (Part 3) 失败。"; }
         printf '\250\063\001\321\242\203\136\270\340\003\032\252\003\001\120\270\250\363\000\321\141\020\000\320\041\060\016\221\004\001\120\270\322\212\372\227\310\000' | $DD of="$TMP_FILE" bs=1 seek="$PATCH_F35_STR_OFFSET" conv=notrunc 2>/dev/null || { rm -f "$TMP_FILE"; abort "! 恢复等效焦距旧补丁 (Strings) 失败。"; }
+        printf '\264\003\030\370' | $DD of="$TMP_FILE" bs=1 seek="$PATCH_PORTRAIT_STORE_OFFSET" conv=notrunc 2>/dev/null || { rm -f "$TMP_FILE"; abort "! 写入人像崩溃补丁 (store) 失败。"; }
+        printf '\037\040\003\325' | $DD of="$TMP_FILE" bs=1 seek="$PATCH_PORTRAIT_NOP_OFFSET" conv=notrunc 2>/dev/null || { rm -f "$TMP_FILE"; abort "! 写入人像崩溃补丁 (nop) 失败。"; }
         printf '\000\342\001\000\000\000\000\000' | $DD of="$TMP_FILE" bs=1 seek="$PATCH_BSS_MEMSZ_OFFSET" conv=notrunc 2>/dev/null || { rm -f "$TMP_FILE"; abort "! 写入 ELF .bss 扩展补丁失败。"; }
         printf '\001\000\000\000\005\000\000\000\000\200\130\000\000\000\000\000\000\100\133\000\000\000\000\000\000\100\133\000\000\000\000\000\347\023\000\000\000\000\000\000\347\023\000\000\000\000\000\000\000\100\000\000\000\000\000\000' | $DD of="$TMP_FILE" bs=1 seek="$PATCH_PHDR_LOAD_OFFSET" conv=notrunc 2>/dev/null || { rm -f "$TMP_FILE"; abort "! 写入 ELF LOAD 段补丁失败。"; }
         $DD if=/dev/zero bs=432 count=1 >> "$TMP_FILE" 2>/dev/null || { rm -f "$TMP_FILE"; abort "! 追加页对齐填充失败。"; }
         cat "$MODPATH/common/f35.bin" >> "$TMP_FILE" || { rm -f "$TMP_FILE"; abort "! 追加内嵌等效焦距代码失败。"; }
         ;;
+    "$V160_SHA256")
+        ui_print "- 检测到当前 $TARGET 为 v1.6.0，正在增量写入人像崩溃补丁..."
+        cp -f "$TARGET" "$TMP_FILE" || { rm -f "$TMP_FILE"; abort "! 复制 $TARGET 失败。"; }
+        printf '\264\003\030\370' | $DD of="$TMP_FILE" bs=1 seek="$PATCH_PORTRAIT_STORE_OFFSET" conv=notrunc 2>/dev/null || { rm -f "$TMP_FILE"; abort "! 写入人像崩溃补丁 (store) 失败。"; }
+        printf '\037\040\003\325' | $DD of="$TMP_FILE" bs=1 seek="$PATCH_PORTRAIT_NOP_OFFSET" conv=notrunc 2>/dev/null || { rm -f "$TMP_FILE"; abort "! 写入人像崩溃补丁 (nop) 失败。"; }
+        ;;
     "$PATCHED_SHA256")
-        ui_print "- 检测到当前 $TARGET 已是 v1.6.0 修补状态，正在复制..."
+        ui_print "- 检测到当前 $TARGET 已是 v1.7.0 修补状态，正在复制..."
         cp -f "$TARGET" "$TMP_FILE" || { rm -f "$TMP_FILE"; abort "! 复制 $TARGET 失败。"; }
         ;;
     *)
